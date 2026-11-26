@@ -16,12 +16,22 @@ export async function loginUser(data) {
 //doosra argument data request ki body mein JSON ban kar jata hai//
 
 export async function addProduct(data) { 
-  return await api.post("/products/add", data);
+  const formData = new FormData();
+
+  Object.entries(data).forEach(([key, value]) => {
+    if (key === "image") {
+      if (value?.[0]) formData.append("image", value[0]);
+      return;
+    }
+
+    formData.append(key, value);
+  });
+
+  return await api.post("/products/add", formData);
 }
 
 export async function getProducts() {
   return await api.get("/products");
-  console.log("getProducts function called" + JSON.stringify(response.data));
 }
 
 export async function updateProduct(data) {

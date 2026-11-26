@@ -8,6 +8,7 @@ const productSchema = new mongoose.Schema({               // schema = document k
   stock: { type: Number },                                // Shop Owner update form se aati hai, number
   condition: { type: String },                            // Shop Owner add form se aati hai (Like New, Very Good, Good)
   location: { type: String },                             // Admin add form se aati hai (Abbottabad, Mandian, Havelian)
+  image: { type: String },                                // uploaded image ka public URL
   status: { type: String, default: "Pending" },           // text, agar na diya jaye to khud "Pending" lag jata hai
 });
 

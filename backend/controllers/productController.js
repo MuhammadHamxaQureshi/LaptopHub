@@ -2,7 +2,10 @@ import Product from "../models/Product.js";  // Product model import, isi se dat
 
 export const addProduct = (req, res) => {   // req = aane wali request, res = wapas bhejne wala jawab
   // new Product(...) Mongoose model hai
-  const newProduct = new Product(req.body);  // form ke data se naya Product document banata hai (abhi save nahi hua
+  const image = req.file
+    ? `${req.protocol}://${req.get("host")}/uploads/${req.file.filename}`
+    : undefined;
+  const newProduct = new Product({ ...req.body, ...(image && { image }) });  // form ke data se naya Product document banata hai (abhi save nahi hua
 
   newProduct.save()  // document ko MongoDB mein save karta hai
     .then((savedProduct) => res.status(201).send(`Product added successfully. ID: ${savedProduct._id}`)) // save ho gaya: status 201 (created) aur message bhejo

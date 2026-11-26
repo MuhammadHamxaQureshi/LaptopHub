@@ -1,6 +1,8 @@
 import express from "express"; //backend framework hai. Server banana, routes handle karna aur request/response sab isi se hota hai.
 import mongoose from "mongoose"; //Node.js aur MongoDB ke beech ka bridge hai. Isi se connection banta hai aur models (Product, User, Order) chalte hain.
 import cors from "cors"; //browser ki security rule ko handle karta hai
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 //apni 4 router files import ho rahi hain. Har ek ek feature ke URLs sambhalti hai:
 import authRoutes from "./routes/authRoutes.js"; //register, login
@@ -9,8 +11,10 @@ import orderRoutes from "./routes/orderRoutes.js"; //place, cancel
 import profileRoutes from "./routes/profileRoutes.js";//update
 
 const app = express(); // naya server banata hai
+const backendDirectory = path.dirname(fileURLToPath(import.meta.url));
 app.use(cors()); // frontend (5173) ko backend (3000) se baat karne deta hai
 app.use(express.json()); // request ki JSON body ko req.body mein badalta hai
+app.use("/uploads", express.static(path.join(backendDirectory, "uploads")));
 
 app.use("/auth", authRoutes); // /auth se shuru hone wali request authRoutes ke paas jayegi
 app.use("/products", productRoutes); // /products wali request productRoutes ke paas

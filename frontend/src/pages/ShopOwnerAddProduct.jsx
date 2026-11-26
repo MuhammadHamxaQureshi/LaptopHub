@@ -8,6 +8,11 @@ const productSchema = z.object({
   price: z.string().min(1, "Price is required"),
   quantity: z.string().min(1, "Quantity is required"),
   condition: z.string().min(1, "Condition is required"),
+  image: z.custom((files) => {
+    if (!files || files.length === 0) return true;
+    return ["image/jpeg", "image/png", "image/webp"].includes(files[0].type)
+      && files[0].size <= 5 * 1024 * 1024;
+  }, "Choose a JPG, PNG, or WebP image up to 5 MB").optional(),
 });
 
 function ShopOwnerAddProduct() {
@@ -30,6 +35,7 @@ function ShopOwnerAddProduct() {
           <div className="mb-3"><label htmlFor="price" className="form-label">Price (PKR)</label><input type="number" className="form-control form-control-lg" id="price" placeholder="65000" {...register("price")} />{errors.price && <span className="text-danger">{errors.price.message}</span>}</div>
           <div className="mb-3"><label htmlFor="quantity" className="form-label">Quantity</label><input type="number" className="form-control form-control-lg" id="quantity" placeholder="1" {...register("quantity")} />{errors.quantity && <span className="text-danger">{errors.quantity.message}</span>}</div>
           <div className="mb-4"><label htmlFor="condition" className="form-label">Condition</label><select className="form-select form-select-lg" id="condition" {...register("condition")}><option value="">Select condition</option><option>Like New</option><option>Very Good</option><option>Good</option></select>{errors.condition && <span className="text-danger">{errors.condition.message}</span>}</div>
+          <div className="mb-4"><label htmlFor="image" className="form-label">Product image (optional)</label><input type="file" className="form-control form-control-lg" id="image" accept="image/jpeg,image/png,image/webp" {...register("image")} />{errors.image && <span className="text-danger">{errors.image.message}</span>}</div>
           <button type="submit" className="btn btn-primary btn-lg w-100">Publish Product</button>
         </form>
       </div></div>

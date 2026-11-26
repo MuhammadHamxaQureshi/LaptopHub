@@ -1,5 +1,7 @@
 import './App.css'
+import { useEffect, useState } from 'react'
 import { Link, NavLink, Route, Routes } from 'react-router-dom'
+import { getProducts } from './service/api'
 
 // =========================================================================
 // LAPTOPHUB - LAB TASK 2 (14 FORMS & LANDING PAGE)
@@ -28,14 +30,25 @@ import CustomerAddOrder from './pages/CustomerAddOrder'
 import CustomerDeleteOrder from './pages/CustomerDeleteOrder'
 import CustomerUpdateProfile from './pages/CustomerUpdateProfile'
 
-// --- Optional: Landing Page ---
-const starterProducts = [
-  { id: 1, name: 'Dell Latitude 5420', shop: 'Abbottabad Computers', location: 'Abbottabad', price: 85000, condition: 'Excellent', stock: 'Available', specs: 'Core i5 11th Gen · 16GB · 512GB SSD', image: 'https://images.unsplash.com/photo-1593642532400-2682810df593?auto=format&fit=crop&w=500&q=80' },
-  { id: 2, name: 'HP EliteBook 840 G5', shop: 'Tech Point', location: 'Mandian', price: 68000, condition: 'Good', stock: 'Available', specs: 'Core i7 8th Gen · 8GB · 256GB SSD', image: 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=500&q=80' },
-  { id: 3, name: 'Lenovo ThinkPad T480', shop: 'Laptop Zone', location: 'Jinnahabad', price: 72000, condition: 'Like New', stock: 'Limited Stock', specs: 'Core i5 8th Gen · 16GB · 256GB SSD', image: 'https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop&w=500&q=80' },
-]
-
 function LandingPage() {
+  const [products, setProducts] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    getProducts()
+      .then((response) => setProducts(response.data))
+      .catch((requestError) => {
+        setError(requestError.response?.data || 'Unable to load products.')
+      })
+      .finally(() => setLoading(false))
+  }, [])
+
+  const prices = products
+    .map((product) => Number(product.price))
+    .filter(Number.isFinite)
+  const startingPrice = prices.length ? Math.min(...prices) : null
+
   return (
     <div>
       <section className="landing-hero" id="home">
@@ -75,11 +88,17 @@ function LandingPage() {
             </div>
 
             <div className="col-lg-6">
+              {loading && <p className="text-center py-5">Loading products...</p>}
+              {error && <div className="alert alert-danger" role="alert">{error}</div>}
+              {!loading && !error && products.length === 0 && (
+                <p className="text-center py-5">No products found in the database.</p>
+              )}
+              {!loading && !error && products.length > 0 && (
               <div id="laptopHeroCarousel" className="carousel slide hero-img-box" data-bs-ride="carousel">
                 <div className="carousel-indicators">
-                  {starterProducts.map((product, index) => (
+                  {products.map((product, index) => (
                     <button
-                      key={product.id}
+                      key={product._id}
                       type="button"
                       data-bs-target="#laptopHeroCarousel"
                       data-bs-slide-to={index}
@@ -90,16 +109,19 @@ function LandingPage() {
                   ))}
                 </div>
                 <div className="carousel-inner rounded-4 shadow">
-                  {starterProducts.map((product, index) => (
-                    <div className={`carousel-item${index === 0 ? ' active' : ''}`} key={product.id}>
-                      <img
-                        src={product.image}
-                        alt={product.name}
-                        className="img-fluid"
-                      />
+                  {products.map((product, index) => (
+                    <div className={`carousel-item${index === 0 ? ' active' : ''}`} key={product._id}>
+                      {product.image ? (
+                        <img src={product.image} alt={product.laptopName} className="img-fluid" />
+                      ) : (
+                        <div className="bg-light d-flex flex-column align-items-center justify-content-center" style={{ height: '380px' }}>
+                          <i className="bi bi-laptop display-1 text-primary"></i>
+                          <h4 className="mt-3">{product.laptopName}</h4>
+                        </div>
+                      )}
                       <div className="carousel-caption d-none d-md-block text-start">
-                        <span className="badge bg-primary">{product.stock}</span>
-                        <h5 className="fw-bold">{product.name}</h5>
+                        {product.status && <span className="badge bg-primary">{product.status}</span>}
+                        <h5 className="fw-bold">{product.laptopName}</h5>
                       </div>
                     </div>
                   ))}
@@ -113,11 +135,16 @@ function LandingPage() {
                   <span className="visually-hidden">Next</span>
                 </button>
                 <div className="hero-badge-float">
-                  <span className="badge bg-primary mb-1">BEST PRICE</span>
-                  <div className="text-muted small">Starting from</div>
-                  <h4 className="text-primary fw-bold mb-0">₨24,900</h4>
+                  {startingPrice !== null && (
+                    <>
+                      <span className="badge bg-primary mb-1">BEST PRICE</span>
+                      <div className="text-muted small">Starting from</div>
+                      <h4 className="text-primary fw-bold mb-0">₨{startingPrice.toLocaleString()}</h4>
+                    </>
+                  )}
                 </div>
               </div>
+              )}
             </div>
           </div>
         </div>
@@ -131,23 +158,34 @@ function LandingPage() {
           </div>
 
           <div className="row g-4">
-            {starterProducts.map((p) => (
-              <div className="col-md-4" key={p.id}>
+            {!loading && !error && products.map((product) => (
+              <div className="col-md-4" key={product._id}>
                 <div className="product-card-preview shadow-sm h-100 d-flex flex-column justify-content-between">
                   <div>
-                    <img src={p.image} alt={p.name} />
+                    {product.image ? (
+                      <img src={product.image} alt={product.laptopName} />
+                    ) : (
+                      <div className="d-flex align-items-center justify-content-center bg-light" style={{ height: '190px' }}>
+                        <i className="bi bi-laptop display-4 text-primary"></i>
+                      </div>
+                    )}
                     <div className="p-3">
                       <div className="d-flex justify-content-between align-items-center mb-1">
-                        <span className="badge bg-light text-dark border">{p.shop}</span>
-                        <span className="badge bg-success-subtle text-success">{p.stock}</span>
+                        {product.shopName && <span className="badge bg-light text-dark border">{product.shopName}</span>}
+                        {product.status && <span className="badge bg-success-subtle text-success">{product.status}</span>}
                       </div>
-                      <h5 className="fw-bold mt-2 mb-1">{p.name}</h5>
-                      <p className="text-muted small mb-2"><i className="bi bi-geo-alt me-1 text-danger"></i>{p.location}</p>
-                      <p className="small text-secondary mb-3">{p.specs}</p>
+                      <h5 className="fw-bold mt-2 mb-1">{product.laptopName}</h5>
+                      {product.location && (
+                        <p className="text-muted small mb-2"><i className="bi bi-geo-alt me-1 text-danger"></i>{product.location}</p>
+                      )}
+                      {product.condition && <p className="small text-secondary mb-3">Condition: {product.condition}</p>}
+                      {(product.quantity ?? product.stock) !== undefined && (
+                        <p className="small text-secondary mb-3">Quantity: {product.quantity ?? product.stock}</p>
+                      )}
                     </div>
                   </div>
                   <div className="p-3 pt-0 d-flex justify-content-between align-items-center border-top bg-light-subtle">
-                    <span className="fw-bold text-primary fs-5">₨{p.price.toLocaleString()}</span>
+                    <span className="fw-bold text-primary fs-5">₨{Number(product.price).toLocaleString()}</span>
                   </div>
                 </div>
               </div>
