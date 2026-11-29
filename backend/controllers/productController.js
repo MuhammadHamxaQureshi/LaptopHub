@@ -1,61 +1,161 @@
-import Product from "../models/Product.js";  // Product model import, isi se database se baat hoti hai
+import mongoose from "mongoose";
+import Product from "../models/Product.js";
 
-export const addProduct = (req, res) => {   // req = aane wali request, res = wapas bhejne wala jawab
-  // new Product(...) Mongoose model hai
-  const image = req.file
-    ? `${req.protocol}://${req.get("host")}/uploads/${req.file.filename}`
-    : undefined;
-  const newProduct = new Product({ ...req.body, ...(image && { image }) });  // form ke data se naya Product document banata hai (abhi save nahi hua
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
-  newProduct.save()  // document ko MongoDB mein save karta hai
-    .then((savedProduct) => res.status(201).send(`Product added successfully. ID: ${savedProduct._id}`)) // save ho gaya: status 201 (created) aur message bhejo
-    .catch((error) => res.status(500).send("Error adding product: " + error)); // save fail hua: status 500 (server error) aur error bhejo
-};
+function productFilter(req, body = {}) {
+  const query = {};
 
-export const getProducts = (req, res) => {
-  Product.find()
-    .then((products) => res.json(products))
-    .catch((error) => res.status(500).send("Error getting products: " + error));
-};
+  if (req.user?.accountType === "Admin") {
+    if (body.status && body.status !== "All products") query.status = body.status;
+  } else if (req.user?.accountType === "Shop Owner") {
+    query.owner = req.user.id;
+  } else {
+    query.status = "Approved";
+  }
 
-export const updateProduct = (req, res) => {
-  const { product, price, stock, status } = req.body;  // form ke data se 4 values nikalta hai
+  if (body.searchLaptop) query.laptopName = new RegExp(escapeRegex(body.searchLaptop), "i");
+  if (body.searchProduct) {
+    query.$or = [
+      { laptopName: new RegExp(escapeRegex(body.searchProduct), "i") },
+      { shopName: new RegExp(escapeRegex(body.searchProduct), "i") },
+    ];
+  }
+  if (body.maximumBudget && Number.isFinite(Number(body.maximumBudget))) {
+    query.price = { $lte: Number(body.maximumBudget) };
+  }
+  if (body.location && body.location !== "All locations") query.location = body.location;
+  return query;
+}
 
-  Product.findOneAndUpdate(                            // pehla matching product dhoondo aur update karo
-    { laptopName: product },                           // dhoondne ki shart: laptopName form ke product ke barabar ho
-    { price, stock, status },                          // jo naye values set karne hain
-    { new: true },                                     // update ke baad wala naya document wapas do
-  )
-    .then((updatedProduct) => {
-      if (!updatedProduct) return res.status(404).send("Product not found"); // koi match nahi mila: 404 (not found)
-      res.send("Product updated successfully");        // mil gaya aur update ho gaya: success message
-    })
-    .catch((error) => res.status(500).send("Error updating product: " + error)); // masla aaya: 500 aur error
-};
+export async function addProduct(req, res, next) {
+  try {
+    const { laptopName, shopName, price, quantity, stock, condition, location } = req.body;
+    if (!laptopName?.trim() || !Number.isFinite(Number(price)) || Number(price) <= 0) {
+      return res.status(400).json({ error: { message: "Laptop name and a valid price are required" } });
+    }
 
-export const deleteProduct = (req, res) => {
-  Product.deleteOne({ laptopName: req.body.product })  // laptopName match karne wala pehla product delete karo
-    .then((result) => {
-      if (!result.deletedCount) return res.status(404).send("Product not found"); // 0 delete hue: 404
-      res.send("Product deleted successfully");        // 1 delete hua: success message
-    })
-    .catch((error) => res.status(500).send("Error deleting product: " + error)); // masla aaya: 500 aur error
-};
+    const productData = {
+      laptopName: laptopName.trim(),
+      price: Number(price),
+      status: req.user.accountType === "Admin" ? "Approved" : "Pending",
+    };
 
-export const searchProducts = (req, res) => {
-  const { searchLaptop, maximumBudget, location, searchProduct, status } = req.body; // form se 5 possible values nikalta hai
-  const query = {};                                    // khali filter, neeche shartein add hongi
+    if (req.user.accountType === "Shop Owner") {
+      productData.owner = req.user.id;
+      if (quantity !== undefined) productData.quantity = Number(quantity);
+      if (condition) productData.condition = condition;
+    } else {
+      if (shopName) productData.shopName = shopName.trim();
+      if (location) productData.location = location;
+      if (quantity !== undefined) productData.quantity = Number(quantity);
+      if (stock !== undefined) productData.stock = Number(stock);
+      if (condition) productData.condition = condition;
+    }
+    if (req.file) {
+      productData.image = `${req.protocol}://${req.get("host")}/uploads/${req.file.filename}`;
+    }
 
-  if (searchLaptop) query.laptopName = new RegExp(searchLaptop, "i"); // customer ka search: naam mein yeh text ho, "i" = capital small farq nahi
-  if (searchProduct) query.$or = [                     // admin ka search: neeche ki 2 mein se koi ek match ho
-    { laptopName: new RegExp(searchProduct, "i") },    // laptop ke naam mein text mile
-    { shopName: new RegExp(searchProduct, "i") },      // ya shop ke naam mein text mile
-  ];
-  if (maximumBudget) query.price = { $lte: Number(maximumBudget) }; // price budget se kam ya barabar ($lte)
-  if (location && location !== "All locations") query.location = location; // "All locations" na ho to us location tak limit
-  if (status && status !== "All products") query.status = status;          // "All products" na ho to us status tak limit
+    const product = await Product.create(productData);
+    return res.status(201).json({ message: "Product added successfully", data: { product } });
+  } catch (error) {
+    return next(error);
+  }
+}
 
-  Product.find(query)                                  // query se match karne wale saare products dhoondo
-    .then((products) => res.send(products))            // products ki array frontend ko bhejo
-    .catch((error) => res.status(500).send("Error searching products: " + error)); // masla aaya: 500 aur error
-};
+export async function getProducts(req, res, next) {
+  try {
+    const products = await Product.find({ status: "Approved" });
+    return res.json(products);
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function getAdminProducts(req, res, next) {
+  try {
+    return res.json(await Product.find({}));
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function getMyProducts(req, res, next) {
+  try {
+    return res.json(await Product.find({ owner: req.user.id }));
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function updateProduct(req, res, next) {
+  try {
+    const { productId, price, stock, status } = req.body || {};
+    if (!mongoose.isValidObjectId(productId)) {
+      return res.status(400).json({ error: { message: "A valid product ID is required" } });
+    }
+
+    const updates = {};
+    if (price !== undefined) {
+      if (!Number.isFinite(Number(price)) || Number(price) <= 0) {
+        return res.status(400).json({ error: { message: "A valid price is required" } });
+      }
+      updates.price = Number(price);
+    }
+
+    if (req.user.accountType === "Admin") {
+      if (status !== undefined) {
+        if (!["Approved", "Pending", "Suspended"].includes(status)) {
+          return res.status(400).json({ error: { message: "Invalid product status" } });
+        }
+        updates.status = status;
+      }
+      if (stock !== undefined && Number.isFinite(Number(stock))) updates.stock = Number(stock);
+    } else if (stock !== undefined) {
+      if (!Number.isFinite(Number(stock)) || Number(stock) < 0) {
+        return res.status(400).json({ error: { message: "A valid stock value is required" } });
+      }
+      updates.stock = Number(stock);
+    }
+
+    if (!Object.keys(updates).length) {
+      return res.status(400).json({ error: { message: "No valid product changes were provided" } });
+    }
+
+    const filter = { _id: productId };
+    if (req.user.accountType === "Shop Owner") filter.owner = req.user.id;
+    const product = await Product.findOneAndUpdate(filter, updates, { new: true, runValidators: true });
+    if (!product) return res.status(404).json({ error: { message: "Product not found" } });
+    return res.json({ message: "Product updated successfully", data: { product } });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function deleteProduct(req, res, next) {
+  try {
+    const { productId } = req.body || {};
+    if (!mongoose.isValidObjectId(productId)) {
+      return res.status(400).json({ error: { message: "A valid product ID is required" } });
+    }
+
+    const filter = { _id: productId };
+    if (req.user.accountType === "Shop Owner") filter.owner = req.user.id;
+    const result = await Product.deleteOne(filter);
+    if (!result.deletedCount) return res.status(404).json({ error: { message: "Product not found" } });
+    return res.json({ message: "Product deleted successfully" });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function searchProducts(req, res, next) {
+  try {
+    const products = await Product.find(productFilter(req, req.body));
+    return res.json(products);
+  } catch (error) {
+    return next(error);
+  }
+}

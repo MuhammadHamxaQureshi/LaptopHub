@@ -14,9 +14,9 @@ function CustomerDeleteOrder() {
   async function myFormSubmissionFunction(data) {
     try {
       const response = await deleteOrder(data);
-      alert(response.data);
+      alert(response.data.message || "Order cancelled successfully");
     } catch (error) {
-      alert(error.response?.data || "Order cancellation failed");
+      alert(error.response?.data?.error?.message || "Order cancellation failed");
     }
   }
 

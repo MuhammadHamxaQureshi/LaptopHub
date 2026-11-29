@@ -10,6 +10,7 @@ const productSchema = new mongoose.Schema({               // schema = document k
   location: { type: String },                             // Admin add form se aati hai (Abbottabad, Mandian, Havelian)
   image: { type: String },                                // uploaded image ka public URL
   status: { type: String, default: "Pending" },           // text, agar na diya jaye to khud "Pending" lag jata hai
+  owner: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
 });
 
 const Product = mongoose.model("Product", productSchema); // schema se model banata hai, "Product" naam ki collection se jorta hai

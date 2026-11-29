@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { getProducts, placeOrder } from "../service/api";
 
 const orderSchema = z.object({
-  laptop: z.string().min(1, "Laptop is required"),
+  productId: z.string().min(1, "Laptop is required"),
   fullName: z.string().min(2, "Full name must be at least 2 characters"),
   phoneNumber: z.string().min(10, "Phone number is required"),
   deliveryAddress: z.string().min(10, "Address must be at least 10 characters"),
@@ -29,9 +29,9 @@ function CustomerAddOrder() {
   async function myFormSubmissionFunction(data) {
     try {
       const response = await placeOrder(data);
-      alert(response.data);
+      alert(`${response.data.message}. Order number: ${response.data.data.orderNumber}`);
     } catch (error) {
-      alert(error.response?.data || "Order failed");
+      alert(error.response?.data?.error?.message || "Order failed");
     }
   }
 
@@ -41,7 +41,7 @@ function CustomerAddOrder() {
         <h2 className="text-center fw-bold mb-4">Place Order</h2>
         {productsError && <div className="alert alert-danger" role="alert">{productsError}</div>}
         <form onSubmit={handleSubmit(myFormSubmissionFunction)}>
-          <div className="mb-3"><label htmlFor="laptop" className="form-label">Laptop</label><select className="form-select form-select-lg" id="laptop" disabled={loadingProducts || products.length === 0} {...register("laptop")}><option value="">{loadingProducts ? "Loading products..." : products.length === 0 ? "No products available" : "Select a laptop"}</option>{products.map((product) => <option key={product._id} value={product.laptopName}>{product.laptopName}</option>)}</select>{errors.laptop && <span className="text-danger">{errors.laptop.message}</span>}</div>
+          <div className="mb-3"><label htmlFor="productId" className="form-label">Laptop</label><select className="form-select form-select-lg" id="productId" disabled={loadingProducts || products.length === 0} {...register("productId")}><option value="">{loadingProducts ? "Loading products..." : products.length === 0 ? "No products available" : "Select a laptop"}</option>{products.map((product) => <option key={product._id} value={product._id}>{product.laptopName} · {product.price} PKR</option>)}</select>{errors.productId && <span className="text-danger">{errors.productId.message}</span>}</div>
           <div className="mb-3"><label htmlFor="fullName" className="form-label">Full name</label><input type="text" className="form-control form-control-lg" id="fullName" placeholder="Your full name" {...register("fullName")} />{errors.fullName && <span className="text-danger">{errors.fullName.message}</span>}</div>
           <div className="mb-3"><label htmlFor="phoneNumber" className="form-label">Phone number</label><input type="tel" className="form-control form-control-lg" id="phoneNumber" placeholder="+92 3XX XXXXXXX" {...register("phoneNumber")} />{errors.phoneNumber && <span className="text-danger">{errors.phoneNumber.message}</span>}</div>
           <div className="mb-4"><label htmlFor="deliveryAddress" className="form-label">Delivery address</label><textarea className="form-control form-control-lg" id="deliveryAddress" rows="4" placeholder="City and address" {...register("deliveryAddress")}></textarea>{errors.deliveryAddress && <span className="text-danger">{errors.deliveryAddress.message}</span>}</div>

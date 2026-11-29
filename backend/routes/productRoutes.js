@@ -1,29 +1,39 @@
-import express from "express"; // express library import
-import { uploadProductImage } from "../middleware/productImageUpload.js";
-import { 
-  addProduct,  // controller ka add function
-  deleteProduct, // controller ka delete function
+import express from "express";
+import {
+  addProduct,
+  deleteProduct,
+  getAdminProducts,
+  getMyProducts,
   getProducts,
-  searchProducts, // controller ka search function
-  updateProduct,  // controller ka update function
-} from "../controllers/productController.js"; // ../ ka matlab ek folder upar, phir controllers folder  
+  searchProducts,
+  updateProduct,
+} from "../controllers/productController.js";
+import { authenticate, optionalAuthenticate } from "../middleware/authMiddleware.js";
+import { authorize } from "../middleware/authorizeMiddleware.js";
+import { uploadProductImage } from "../middleware/productImageUpload.js";
 
-const router = express.Router(); // chhota alag router banata hai, sirf products ke liye
+const router = express.Router();
 
-router.post("/add", (req, res, next) => {
+function handleProductImageUpload(req, res, next) {
   uploadProductImage(req, res, (error) => {
-    if (error) {
-      const status = error.code === "LIMIT_FILE_SIZE" ? 413 : 400;
-      return res.status(status).send(error.message);
-    }
-
-    next();
+    if (!error) return next();
+    const status = error.code === "LIMIT_FILE_SIZE" ? 413 : 400;
+    return res.status(status).json({ error: { message: error.message } });
   });
-}, addProduct); // POST /products/add aaye to addProduct chalao
-router.get("/", getProducts); // GET /products aaye to getProducts chalao
-router.post("/update", updateProduct); // POST /products/update aaye to updateProduct chalao
-router.post("/delete", deleteProduct); // POST /products/delete aaye to deleteProduct chalao
-router.post("/search", searchProducts); // POST /products/search aaye to searchProducts chalao
+}
 
-export default router; // router ko bahar bhejta hai, server.js isay import karta hai
- 
+router.get("/", getProducts);
+router.get("/admin", authenticate, authorize("Admin"), getAdminProducts);
+router.get("/mine", authenticate, authorize("Shop Owner"), getMyProducts);
+router.post("/search", optionalAuthenticate, searchProducts);
+router.post(
+  "/add",
+  authenticate,
+  authorize("Admin", "Shop Owner"),
+  handleProductImageUpload,
+  addProduct,
+);
+router.post("/update", authenticate, authorize("Admin", "Shop Owner"), updateProduct);
+router.post("/delete", authenticate, authorize("Admin", "Shop Owner"), deleteProduct);
+
+export default router;

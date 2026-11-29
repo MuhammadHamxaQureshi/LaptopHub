@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { getProducts } from "../service/api";
+import { getMyProducts } from "../service/api";
 
 function ShopOwnerViewProducts() {
   const [products, setProducts] = useState([]);
 
   useEffect(() => {
-    getProducts().then((response) => setProducts(response.data));
+    getMyProducts().then((response) => setProducts(response.data));
   }, []);
 
   return (

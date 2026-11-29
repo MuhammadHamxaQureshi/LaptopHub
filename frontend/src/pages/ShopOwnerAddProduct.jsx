@@ -20,9 +20,9 @@ function ShopOwnerAddProduct() {
   async function myFormSubmissionFunction(data) {
     try {
       const response = await addProduct(data);
-      alert(response.data);
+      alert(response.data.message || "Product added successfully");
     } catch (error) {
-      alert(error.response?.data || "Product add failed");
+      alert(error.response?.data?.error?.message || "Product add failed");
     }
   }
 

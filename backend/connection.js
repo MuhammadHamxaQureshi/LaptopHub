@@ -1,40 +1,71 @@
-import express from "express"; //backend framework hai. Server banana, routes handle karna aur request/response sab isi se hota hai.
-import mongoose from "mongoose"; //Node.js aur MongoDB ke beech ka bridge hai. Isi se connection banta hai aur models (Product, User, Order) chalte hain.
-import cors from "cors"; //browser ki security rule ko handle karta hai
+import dotenv from "dotenv";
+import express from "express";
+import mongoose from "mongoose";
+import cors from "cors";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import authRoutes from "./routes/authRoutes.js";
+import productRoutes from "./routes/productRoutes.js";
+import orderRoutes from "./routes/orderRoutes.js";
+import profileRoutes from "./routes/profileRoutes.js";
 
-//apni 4 router files import ho rahi hain. Har ek ek feature ke URLs sambhalti hai:
-import authRoutes from "./routes/authRoutes.js"; //register, login
-import productRoutes from "./routes/productRoutes.js";//add, update, delete, search
-import orderRoutes from "./routes/orderRoutes.js"; //place, cancel
-import profileRoutes from "./routes/profileRoutes.js";//update
+dotenv.config();
 
-const app = express(); // naya server banata hai
 const backendDirectory = path.dirname(fileURLToPath(import.meta.url));
-app.use(cors()); // frontend (5173) ko backend (3000) se baat karne deta hai
-app.use(express.json()); // request ki JSON body ko req.body mein badalta hai
+const app = express();
+
+app.use(cors({ origin: process.env.CLIENT_ORIGIN || "http://localhost:5173" }));
+app.use(express.json({ limit: "1mb" }));
 app.use("/uploads", express.static(path.join(backendDirectory, "uploads")));
 
-app.use("/auth", authRoutes); // /auth se shuru hone wali request authRoutes ke paas jayegi
-app.use("/products", productRoutes); // /products wali request productRoutes ke paas
-app.use("/orders", orderRoutes);  // /orders wali request orderRoutes ke paas
-app.use("/profile", profileRoutes);  // /profile wali request profileRoutes ke paas
+app.use("/auth", authRoutes);
+app.use("/products", productRoutes);
+app.use("/orders", orderRoutes);
+app.use("/profile", profileRoutes);
 
-const mongoUri =
-  "mongodb+srv://iamhamxaqureshii_db_user:K1han234%40@cluster0.3n9cmwu.mongodb.net/";  // Atlas ka address, user aur password ke saath
+app.use((req, res) => {
+  res.status(404).json({ error: { message: "Route not found" } });
+});
 
-mongoose.connect(mongoUri, { dbName: "LaptopHub" }) // Atlas se connect karo, database ka naam LaptopHub
-  .then(() => {  // connection kamyab ho to yeh chalega
-    console.log("Connected to MongoDB");  // terminal mein message
-    console.log("Database:", mongoose.connection.name); // database ka naam
-    console.log("MongoDB host:", mongoose.connection.host);  // ab server port 3000 par sunna shuru kare
-    app.listen(3000, () => {  // terminal mein message
-      console.log("Server is running on port 3000"); 
-    });
-  })
-  .catch((error) => {   // connection fail ho to yeh chalega
-    console.error("MongoDB is not connected. Server was not started:", error.message); // error dikhao, server start nahi hoga
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+
+  if (error.type === "entity.parse.failed") {
+    return res.status(400).json({ error: { message: "Invalid JSON request body" } });
+  }
+  if (error.type === "entity.too.large") {
+    return res.status(413).json({ error: { message: "Request body is too large" } });
+  }
+  if (error.name === "ValidationError" || error.name === "CastError") {
+    return res.status(400).json({ error: { message: "Invalid request data" } });
+  }
+
+  console.error("Request failed:", error.name || "Error");
+  return res.status(500).json({ error: { message: "Unexpected server error" } });
+});
+
+export async function startServer() {
+  const { MONGO_URI, JWT_SECRET, CLIENT_ORIGIN, PORT = "3000" } = process.env;
+  if (!MONGO_URI || !JWT_SECRET || !CLIENT_ORIGIN) {
+    throw new Error("MONGO_URI, JWT_SECRET, and CLIENT_ORIGIN must be configured");
+  }
+  if (Buffer.byteLength(JWT_SECRET) < 32) {
+    throw new Error("JWT_SECRET must be at least 32 bytes");
+  }
+
+  await mongoose.connect(MONGO_URI, { dbName: "LaptopHub" });
+  const server = app.listen(Number(PORT), () => {
+    console.log(`LaptopHub API listening on port ${PORT}`);
   });
+  return server;
+}
 
-export default app;  // app ko bahar available karta hai
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  startServer().catch((error) => {
+    console.error("Server startup failed. Check required environment configuration.");
+    if (process.env.NODE_ENV !== "production") console.error(error.message);
+    process.exitCode = 1;
+  });
+}
+
+export default app;

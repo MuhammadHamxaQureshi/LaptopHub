@@ -1,7 +1,9 @@
 import './App.css'
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Route, Routes } from 'react-router-dom'
+import { Link, NavLink, Route, Routes, useNavigate } from 'react-router-dom'
 import { getProducts } from './service/api'
+import ProtectedRoute from './components/ProtectedRoute'
+import { useAuth } from './context/useAuth'
 
 // =========================================================================
 // LAPTOPHUB - LAB TASK 2 (14 FORMS & LANDING PAGE)
@@ -234,18 +236,18 @@ function App() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/register" element={<Registration />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/admin/add-product" element={<AdminAddProduct />} />
-        <Route path="/admin/delete-product" element={<AdminDeleteProduct />} />
-        <Route path="/admin/update-product" element={<AdminUpdateProduct />} />
-        <Route path="/admin/products" element={<AdminViewProducts />} />
-        <Route path="/shop-owner/add-product" element={<ShopOwnerAddProduct />} />
-        <Route path="/shop-owner/delete-product" element={<ShopOwnerDeleteProduct />} />
-        <Route path="/shop-owner/update-product" element={<ShopOwnerUpdateProduct />} />
-        <Route path="/shop-owner/products" element={<ShopOwnerViewProducts />} />
+        <Route path="/admin/add-product" element={<ProtectedRoute allowedRoles={['Admin']}><AdminAddProduct /></ProtectedRoute>} />
+        <Route path="/admin/delete-product" element={<ProtectedRoute allowedRoles={['Admin']}><AdminDeleteProduct /></ProtectedRoute>} />
+        <Route path="/admin/update-product" element={<ProtectedRoute allowedRoles={['Admin']}><AdminUpdateProduct /></ProtectedRoute>} />
+        <Route path="/admin/products" element={<ProtectedRoute allowedRoles={['Admin']}><AdminViewProducts /></ProtectedRoute>} />
+        <Route path="/shop-owner/add-product" element={<ProtectedRoute allowedRoles={['Shop Owner']}><ShopOwnerAddProduct /></ProtectedRoute>} />
+        <Route path="/shop-owner/delete-product" element={<ProtectedRoute allowedRoles={['Shop Owner']}><ShopOwnerDeleteProduct /></ProtectedRoute>} />
+        <Route path="/shop-owner/update-product" element={<ProtectedRoute allowedRoles={['Shop Owner']}><ShopOwnerUpdateProduct /></ProtectedRoute>} />
+        <Route path="/shop-owner/products" element={<ProtectedRoute allowedRoles={['Shop Owner']}><ShopOwnerViewProducts /></ProtectedRoute>} />
         <Route path="/customer/products" element={<CustomerViewProducts />} />
-        <Route path="/customer/add-order" element={<CustomerAddOrder />} />
-        <Route path="/customer/delete-order" element={<CustomerDeleteOrder />} />
-        <Route path="/customer/profile" element={<CustomerUpdateProfile />} />
+        <Route path="/customer/add-order" element={<ProtectedRoute allowedRoles={['Customer']}><CustomerAddOrder /></ProtectedRoute>} />
+        <Route path="/customer/delete-order" element={<ProtectedRoute allowedRoles={['Customer']}><CustomerDeleteOrder /></ProtectedRoute>} />
+        <Route path="/customer/profile" element={<ProtectedRoute allowedRoles={['Customer']}><CustomerUpdateProfile /></ProtectedRoute>} />
         <Route path="*" element={<LandingPage />} />
       </Routes>
     </div>
@@ -256,6 +258,14 @@ const navLinkClass = ({ isActive }) =>
   `dropdown-item${isActive ? ' active' : ''}`
 
 function Navbar() {
+  const { user, logout, sessionExpired } = useAuth()
+  const navigate = useNavigate()
+
+  function handleLogout() {
+    logout()
+    navigate('/login')
+  }
+
   return (
     <nav className="navbar navbar-expand-lg bg-dark navbar-dark rounded shadow-sm mb-4">
       <div className="container-fluid">
@@ -279,31 +289,49 @@ function Navbar() {
             <li className="nav-item">
               <NavLink className="nav-link" to="/">Home</NavLink>
             </li>
-            <NavDropdown title="Authentication">
-              <NavLink className={navLinkClass} to="/register">Register</NavLink>
-              <NavLink className={navLinkClass} to="/login">Login</NavLink>
-            </NavDropdown>
-            <NavDropdown title="Admin">
-              <NavLink className={navLinkClass} to="/admin/products">View Products</NavLink>
-              <NavLink className={navLinkClass} to="/admin/add-product">Add Product</NavLink>
-              <NavLink className={navLinkClass} to="/admin/update-product">Update Product</NavLink>
-              <NavLink className={navLinkClass} to="/admin/delete-product">Delete Product</NavLink>
-            </NavDropdown>
-            <NavDropdown title="Shop Owner">
-              <NavLink className={navLinkClass} to="/shop-owner/products">View Products</NavLink>
-              <NavLink className={navLinkClass} to="/shop-owner/add-product">Add Product</NavLink>
-              <NavLink className={navLinkClass} to="/shop-owner/update-product">Update Product</NavLink>
-              <NavLink className={navLinkClass} to="/shop-owner/delete-product">Delete Product</NavLink>
-            </NavDropdown>
-            <NavDropdown title="Customer">
-              <NavLink className={navLinkClass} to="/customer/products">View Products</NavLink>
-              <NavLink className={navLinkClass} to="/customer/add-order">Add Order</NavLink>
-              <NavLink className={navLinkClass} to="/customer/delete-order">Delete Order</NavLink>
-              <NavLink className={navLinkClass} to="/customer/profile">Update Profile</NavLink>
-            </NavDropdown>
+            {!user && (
+              <>
+                <NavDropdown title="Authentication">
+                  <NavLink className={navLinkClass} to="/register">Register</NavLink>
+                  <NavLink className={navLinkClass} to="/login">Login</NavLink>
+                </NavDropdown>
+                <li className="nav-item"><NavLink className="nav-link" to="/customer/products">Browse Products</NavLink></li>
+              </>
+            )}
+            {user?.accountType === 'Admin' && (
+              <NavDropdown title="Admin">
+                <NavLink className={navLinkClass} to="/admin/products">View Products</NavLink>
+                <NavLink className={navLinkClass} to="/admin/add-product">Add Product</NavLink>
+                <NavLink className={navLinkClass} to="/admin/update-product">Update Product</NavLink>
+                <NavLink className={navLinkClass} to="/admin/delete-product">Delete Product</NavLink>
+              </NavDropdown>
+            )}
+            {user?.accountType === 'Shop Owner' && (
+              <NavDropdown title="Shop Owner">
+                <NavLink className={navLinkClass} to="/shop-owner/products">View Products</NavLink>
+                <NavLink className={navLinkClass} to="/shop-owner/add-product">Add Product</NavLink>
+                <NavLink className={navLinkClass} to="/shop-owner/update-product">Update Product</NavLink>
+                <NavLink className={navLinkClass} to="/shop-owner/delete-product">Delete Product</NavLink>
+              </NavDropdown>
+            )}
+            {user?.accountType === 'Customer' && (
+              <NavDropdown title="Customer">
+                <NavLink className={navLinkClass} to="/customer/products">View Products</NavLink>
+                <NavLink className={navLinkClass} to="/customer/add-order">Add Order</NavLink>
+                <NavLink className={navLinkClass} to="/customer/delete-order">Delete Order</NavLink>
+                <NavLink className={navLinkClass} to="/customer/profile">Update Profile</NavLink>
+              </NavDropdown>
+            )}
+            {user && (
+              <>
+                <li className="nav-item"><span className="nav-link">{user.fullName}</span></li>
+                <li className="nav-item"><button type="button" className="nav-link btn btn-link" onClick={handleLogout}>Logout</button></li>
+              </>
+            )}
           </ul>
         </div>
       </div>
+      {sessionExpired && <div className="alert alert-warning position-absolute top-100 end-0 mt-2">Session expired. Please log in again.</div>}
     </nav>
   )
 }

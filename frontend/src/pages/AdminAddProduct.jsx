@@ -23,9 +23,9 @@ function AdminAddProduct() {
   async function myFormSubmissionFunction(data) {
     try {
       const response = await addProduct(data); //backend ko request bhejta hai (yeh api.js wala function hai). await ka matlab hai ke jab tak server jawab na de, yahin ruko. Jawab response mein aata hai.
-      alert(response.data);//server ka message popup mein dikhata hai. Controller ne res.status(201).send("Product added successfully. ID: ...") bheja tha, to response.data mein yehi text hota hai.
+      alert(response.data.message || "Product added successfully");
     } catch (error) { //tab chalta hai jab request fail ho jaye (server band ho, ya controller ne 500 bheja ho).
-      alert(error.response?.data || "Product add failed");
+      alert(error.response?.data?.error?.message || "Product add failed");
     }
   }
 

@@ -1,12 +1,11 @@
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { deleteProduct } from "../service/api";
+import { deleteProduct, getAdminProducts } from "../service/api";
 
 const productSchema = z.object({
-  product: z
-    .string()
-    .min(1, "Product is required"),
+  productId: z.string().min(1, "Product is required"),
   reason: z
     .string()
     .min(5, "Reason must be at least 5 characters")
@@ -14,6 +13,9 @@ const productSchema = z.object({
 });
 
 function AdminDeleteProduct() {
+  const [products, setProducts] = useState([]);
+  const [loadingProducts, setLoadingProducts] = useState(true);
+  const [productsError, setProductsError] = useState("");
   const {
     register,
     handleSubmit,
@@ -22,12 +24,19 @@ function AdminDeleteProduct() {
     resolver: zodResolver(productSchema),
   });
 
+  useEffect(() => {
+    getAdminProducts()
+      .then((response) => setProducts(response.data))
+      .catch((error) => setProductsError(error.response?.data?.error?.message || "Could not load products"))
+      .finally(() => setLoadingProducts(false));
+  }, []);
+
   async function myFormSubmissionFunction(data) {
     try {
       const response = await deleteProduct(data);
-      alert(response.data);
+      alert(response.data.message || "Product deleted successfully");
     } catch (error) {
-      alert(error.response?.data || "Product delete failed");
+      alert(error.response?.data?.error?.message || "Product delete failed");
     }
   }
 
@@ -40,25 +49,29 @@ function AdminDeleteProduct() {
               <h2 className="text-center fw-bold mb-4">
                 Delete Product
               </h2>
+              {productsError && <div className="alert alert-danger" role="alert">{productsError}</div>}
 
               <form onSubmit={handleSubmit(myFormSubmissionFunction)}>
                 <div className="mb-3">
-                  <label htmlFor="product" className="form-label">
+                  <label htmlFor="productId" className="form-label">
                     Product
                   </label>
                   <select
                     className="form-select form-select-lg"
-                    id="product"
-                    {...register("product")}
+                    id="productId"
+                    disabled={loadingProducts || products.length === 0}
+                    {...register("productId")}
                   >
-                    <option value="">Select a product</option>
-                    <option value="Dell Latitude 5420">Dell Latitude 5420</option>
-                    <option value="HP EliteBook 840 G5">HP EliteBook 840 G5</option>
-                    <option value="Lenovo ThinkPad T480">Lenovo ThinkPad T480</option>
+                    <option value="">{loadingProducts ? "Loading products..." : products.length === 0 ? "No products available" : "Select a product"}</option>
+                    {products.map((product) => (
+                      <option key={product._id} value={product._id}>
+                        {product.laptopName} · {product._id.slice(-6)}
+                      </option>
+                    ))}
                   </select>
-                  {errors.product && (
+                  {errors.productId && (
                     <span className="text-danger">
-                      {errors.product.message}
+                      {errors.productId.message}
                     </span>
                   )}
                 </div>

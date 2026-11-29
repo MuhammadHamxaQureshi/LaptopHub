@@ -7,7 +7,7 @@ const registrationSchema = z.object({
   fullName: z.string().min(2, "Full name must be at least 2 characters"),
   email: z.string().email("Enter a valid email address"),
   password: z.string().min(8, "Password must be at least 8 characters"),
-  accountType: z.string().min(1, "Account type is required"),
+  accountType: z.enum(["Customer", "Shop Owner"], "Select Customer or Shop Owner"),
 });
 
 function Registration() {
@@ -15,9 +15,9 @@ function Registration() {
   async function myFormSubmissionFunction(data) {
     try {
       const response = await registerUser(data);
-      alert(response.data);
+      alert(response.data.message || "Registration successful");
     } catch (error) {
-      alert(error.response?.data || "Registration failed");
+      alert(error.response?.data?.error?.message || "Registration failed");
     }
   }
 
@@ -29,7 +29,7 @@ function Registration() {
           <div className="mb-3"><label htmlFor="fullName" className="form-label">Full name</label><input type="text" className="form-control form-control-lg" id="fullName" placeholder="e.g. Ali Ahmed" {...register("fullName")} />{errors.fullName && <span className="text-danger">{errors.fullName.message}</span>}</div>
           <div className="mb-3"><label htmlFor="email" className="form-label">Email</label><input type="email" className="form-control form-control-lg" id="email" placeholder="name@example.com" {...register("email")} />{errors.email && <span className="text-danger">{errors.email.message}</span>}</div>
           <div className="mb-3"><label htmlFor="password" className="form-label">Password</label><input type="password" className="form-control form-control-lg" id="password" placeholder="Enter password" {...register("password")} />{errors.password && <span className="text-danger">{errors.password.message}</span>}</div>
-          <div className="mb-4"><label htmlFor="accountType" className="form-label">Account type</label><select className="form-select form-select-lg" id="accountType" {...register("accountType")}><option value="">Select account type</option><option>Customer</option><option>Shop Owner</option><option>Admin</option></select>{errors.accountType && <span className="text-danger">{errors.accountType.message}</span>}</div>
+          <div className="mb-4"><label htmlFor="accountType" className="form-label">Account type</label><select className="form-select form-select-lg" id="accountType" {...register("accountType")}><option value="">Select account type</option><option>Customer</option><option>Shop Owner</option></select>{errors.accountType && <span className="text-danger">{errors.accountType.message}</span>}</div>
           <button type="submit" className="btn btn-primary btn-lg w-100">Register</button>
         </form>
       </div></div>

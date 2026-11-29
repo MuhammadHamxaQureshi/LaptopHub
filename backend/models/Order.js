@@ -13,6 +13,8 @@ const orderSchema = new mongoose.Schema({
   deliveryAddress: { type: String, required: true },
   reason: { type: String },
   status: { type: String, default: "Pending" },
+  customer: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+  product: { type: mongoose.Schema.Types.ObjectId, ref: "Product" },
 });
 
 const Order = mongoose.model("Order", orderSchema);
