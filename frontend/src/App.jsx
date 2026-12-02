@@ -1,8 +1,7 @@
 import './App.css'
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Route, Routes, useNavigate } from 'react-router-dom'
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { getProducts } from './service/api'
-import ProtectedRoute from './components/ProtectedRoute'
 import { useAuth } from './context/useAuth'
 
 // =========================================================================
@@ -226,6 +225,21 @@ function LandingPage() {
       </footer>
     </div>
   )
+}
+
+function ProtectedRoute({ allowedRoles, children }) {
+  const { isAuthenticated, user } = useAuth()
+  const location = useLocation()
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace state={{ from: location }} />
+  }
+
+  if (allowedRoles && !allowedRoles.includes(user.accountType)) {
+    return <Navigate to="/" replace />
+  }
+
+  return children
 }
 
 function App() {

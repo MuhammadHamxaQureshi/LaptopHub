@@ -5,11 +5,7 @@
   "main": "index.js",
   "scripts": {
     "start": "node connection.js",
-    "test": "node --test",
-    "create:admin": "node scripts/createAdmin.js",
-    "reset:admin-password": "node scripts/resetAdminPassword.js",
-    "inspect:legacy-data": "node scripts/migrateLegacyUsers.js",
-    "map:legacy-ownership": "node scripts/mapLegacyOwnership.js"
+    "test": "node --test"
   },
   "keywords": [],
   "author": "",

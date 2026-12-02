@@ -13,8 +13,15 @@ dotenv.config();
 
 const backendDirectory = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
+const clientOrigin = process.env.CLIENT_ORIGIN || "http://localhost:5173";
+const clientOrigins = [clientOrigin];
+const parsedClientOrigin = new URL(clientOrigin);
+if (parsedClientOrigin.hostname === "localhost" || parsedClientOrigin.hostname === "127.0.0.1") {
+  parsedClientOrigin.hostname = parsedClientOrigin.hostname === "localhost" ? "127.0.0.1" : "localhost";
+  clientOrigins.push(parsedClientOrigin.origin);
+}
 
-app.use(cors({ origin: process.env.CLIENT_ORIGIN || "http://localhost:5173" }));
+app.use(cors({ origin: clientOrigins }));
 app.use(express.json({ limit: "1mb" }));
 app.use("/uploads", express.static(path.join(backendDirectory, "uploads")));
 
